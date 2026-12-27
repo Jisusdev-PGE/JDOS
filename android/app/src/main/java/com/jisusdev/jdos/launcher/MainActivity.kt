@@ -1,0 +1,77 @@
+package com.jisusdev.jdos.launcher
+
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.os.Bundle
+import android.os.UserHandle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private lateinit var apps: Apps
+    private var installed by mutableStateOf<List<AppEntry>>(emptyList())
+    private var dock by mutableStateOf<List<String>>(emptyList())
+    private var homePresses by mutableIntStateOf(0)
+    private var loading: Job? = null
+
+    // Actualiza la lista al instalar, actualizar o quitar apps.
+    private val packageCallback = object : LauncherApps.Callback() {
+        override fun onPackageAdded(packageName: String, user: UserHandle) = refresh()
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = refresh()
+        override fun onPackageChanged(packageName: String, user: UserHandle) = refresh()
+        override fun onPackagesAvailable(names: Array<String>, user: UserHandle, replacing: Boolean) = refresh()
+        override fun onPackagesUnavailable(names: Array<String>, user: UserHandle, replacing: Boolean) = refresh()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        apps = Apps(applicationContext)
+        getSystemService(LauncherApps::class.java).registerCallback(packageCallback)
+        refresh()
+
+        setContent {
+            LauncherScreen(
+                apps = installed,
+                dockIds = dock,
+                homePresses = homePresses,
+                actions = apps,
+                onToggleDock = { app ->
+                    val present = dock.filter { id -> installed.any { it.id == id } }
+                    dock = if (app.id in present) present - app.id else (present + app.id).takeLast(4)
+                    apps.saveDock(dock)
+                }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Pulsar Inicio vuelve a la primera página.
+        homePresses++
+    }
+
+    override fun onDestroy() {
+        getSystemService(LauncherApps::class.java).unregisterCallback(packageCallback)
+        super.onDestroy()
+    }
+
+    private fun refresh() {
+        loading?.cancel()
+        loading = lifecycleScope.launch {
+            val list = withContext(Dispatchers.IO) { apps.load() }
+            installed = list
+            dock = apps.dock(list)
+        }
+    }
+}
