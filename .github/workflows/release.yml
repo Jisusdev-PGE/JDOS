@@ -1,0 +1,34 @@
+name: Publicar JDOS Launcher
+
+# Solo se ejecuta a mano o cuando cambia este archivo (por ejemplo, al subir de versión).
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - run: gradle -p android :app:assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk JDOS-Launcher-1.0.apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create launcher-v1.0 JDOS-Launcher-1.0.apk
+          --target "$GITHUB_SHA"
+          --prerelease
+          --title "JDOS Launcher 1.0 (prueba)"
+          --notes "APK de depuración para Android 8 o superior. Aún no probado en un teléfono."
