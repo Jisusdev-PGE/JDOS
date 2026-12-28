@@ -23,12 +23,12 @@ jobs:
         with:
           gradle-version: "8.14.3"
       - run: gradle -p android :app:assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk JDOS-Launcher-1.0.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk JDOS-Launcher-1.1.apk
       - env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create launcher-v1.0 JDOS-Launcher-1.0.apk
+          gh release create launcher-v1.1 JDOS-Launcher-1.1.apk
           --target "$GITHUB_SHA"
           --prerelease
-          --title "JDOS Launcher 1.0 (prueba)"
+          --title "JDOS Launcher 1.1 (prueba)"
           --notes "APK de depuración para Android 8 o superior. Aún no probado en un teléfono."
