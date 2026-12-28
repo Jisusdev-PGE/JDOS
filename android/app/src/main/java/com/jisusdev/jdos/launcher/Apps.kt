@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 
-data class AppEntry(val label: String, val component: ComponentName, val icon: ImageBitmap) {
+data class AppEntry(val label: String, val component: ComponentName, val icon: ImageBitmap, val category: Int) {
     val id: String get() = component.flattenToString()
 }
 
@@ -27,7 +27,8 @@ class Apps(private val context: Context) {
                 AppEntry(
                     label = it.label.toString(),
                     component = it.componentName,
-                    icon = it.getIcon(0).toBitmap(144, 144).asImageBitmap()
+                    icon = it.getIcon(0).toBitmap(144, 144).asImageBitmap(),
+                    category = it.applicationInfo.category
                 )
             }
             .sortedBy { it.label.lowercase() }
@@ -47,8 +48,6 @@ class Apps(private val context: Context) {
     }
 
     fun chooseDefaultLauncher() = start(Intent(Settings.ACTION_HOME_SETTINGS))
-
-    fun changeWallpaper() = start(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null))
 
     private fun start(intent: Intent) {
         runCatching { context.startActivity(intent) }
